@@ -1,0 +1,50 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: S3 bucket for static portfolio website with public hosting (modern best practices)
+
+Parameters:
+  BucketName:
+    Type: String
+    Description: Globally unique bucket name (lowercase, hyphens only, 3-63 chars)
+    AllowedPattern: "^[a-z0-9-]{3,63}$"
+    ConstraintDescription: Must be a valid, unique S3 bucket name
+
+Resources:
+  PortfolioBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: error.html  # Optional
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PortfolioBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: PublicReadGetObject
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "arn:aws:s3:::${PortfolioBucket}/*"
+
+Outputs:
+  WebsiteURL:
+    Description: The public website endpoint URL
+    Value: !GetAtt PortfolioBucket.WebsiteURL
+  BucketName:
+    Description: Name of the created bucket
+    Value: !Ref PortfolioBucket
+  S3ConsoleURL:
+    Description: Direct link to the bucket in AWS Console
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/s3/buckets/${PortfolioBucket}"
